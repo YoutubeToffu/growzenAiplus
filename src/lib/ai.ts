@@ -98,3 +98,36 @@ export async function answerQuestion(question: string): Promise<string> {
   const data = await response.json();
   return String(data.choices[0].message.content ?? "").slice(0, 4000);
 }
+
+export async function generateReviewReply(business: Business, review: string, rating: number): Promise<string> {
+  if (!aiConfigured()) return `Thank you for your feedback, and for choosing ${business.name}. (Set OPENAI_API_KEY for real AI replies.)`;
+  const raw = await completeJson<Record<string, unknown>>(
+    `You reply to customer reviews on behalf of a local business. Write a warm, concise (40-90 words) public reply in the brand tone. For low ratings apologise sincerely, avoid excuses and offer to resolve it offline. Never invent facts, refunds, discounts or policies. Return JSON: {"reply": string}.`,
+    `Business: ${business.name}\nSummary: ${business.summary}\nTone: ${business.tone}\nRating: ${rating}/5\nReview: ${review}`,
+  );
+  return text(raw.reply, 1200) || "Thank you for your feedback.";
+}
+
+const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2";
+
+export async function generateImage(business: Business, title: string, body: string): Promise<string> {
+  if (!aiConfigured()) throw new Error("Set OPENAI_API_KEY to generate images.");
+  const prompt = `Clean, modern social media marketing photo/illustration for the local business "${business.name}" (${business.summary.slice(0, 200)}). Theme: ${title}. ${body.slice(0, 200)}. No text, no logos, no watermarks.`;
+  const response = await fetch("https://api.openai.com/v1/images/generations", {
+    method: "POST",
+    signal: AbortSignal.timeout(120_000),
+    headers: { "content-type": "application/json", authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+    body: JSON.stringify({ model: IMAGE_MODEL, prompt, size: "1024x1024", n: 1 }),
+  });
+  if (!response.ok) {
+    const detail = (await response.json().catch(() => null))?.error?.message;
+    throw new Error(`Image request failed (${response.status})${typeof detail === "string" ? `: ${detail.slice(0, 160)}` : "."}`);
+  }
+  const first = (await response.json()).data?.[0];
+  if (typeof first?.b64_json === "string") return first.b64_json;
+  if (typeof first?.url === "string") {
+    const image = await fetch(first.url, { signal: AbortSignal.timeout(60_000) });
+    if (image.ok) return Buffer.from(await image.arrayBuffer()).toString("base64");
+  }
+  throw new Error("No image returned.");
+}

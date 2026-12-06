@@ -6,7 +6,7 @@ import { siteUrl } from "@/lib/url";
 
 export const instant = false;
 
-type Published = { title: string; body: string; kind: string; created_at: string; business_id: string; name: string; website: string };
+type Published = { title: string; body: string; kind: string; created_at: string; business_id: string; has_image: boolean; name: string; website: string };
 type Related = { id: string; title: string };
 const plain = (value: string) => value.replace(/[#*_`>]/g, "").replace(/\s+/g, " ").trim();
 
@@ -26,7 +26,7 @@ async function getPublished(id: string): Promise<Published | null> {
   if (!UUID.test(id)) return null;
   const db = getDatabase();
   const rows = await db`
-    SELECT c.title, c.body, c.kind, c.created_at, c.business_id, b.name, b.website
+    SELECT c.title, c.body, c.kind, c.created_at, c.business_id, (c.image_data IS NOT NULL) AS has_image, b.name, b.website
     FROM content_items c JOIN businesses b ON b.id = c.business_id
     WHERE c.id = ${id} AND c.status = 'published'
   `;
@@ -70,6 +70,10 @@ export default async function PublishedPage({ params }: PageProps<"/p/[id]">) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <p className="eyebrow">{item.name}</p>
       <h1>{item.title}</h1>
+      {item.has_image && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/api/content-image/${id}`} alt={item.title} width={640} height={640} style={{ maxWidth: "100%", height: "auto", borderRadius: 12 }} />
+      )}
       {blocks.map((block, i) =>
         /^#{1,6}\s/.test(block)
           ? <h2 key={i}>{block.replace(/^#{1,6}\s+/, "")}</h2>

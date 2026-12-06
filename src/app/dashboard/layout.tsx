@@ -17,6 +17,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
           <Link href="/dashboard/calendar">Calendar</Link>
           <Link href="/dashboard/seo">SEO</Link>
           <Link href="/dashboard/visibility">AI visibility</Link>
+          <Link href="/dashboard/reviews">Reviews</Link>
           <Link href="/dashboard/integrations">Integrations</Link>
         </nav>
         <div className="dash-user">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ActionForm from "@/components/action-form";
-import { createContent, deleteContent, scheduleContent, setContentStatus, unscheduleContent, updateContent } from "@/app/actions";
+import { createContent, createImage, deleteContent, removeImage, scheduleContent, setContentStatus, unscheduleContent, updateContent } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
 import { getBusiness, listContent, publishDue, type ContentKind } from "@/lib/business";
 
@@ -44,6 +44,23 @@ export default async function ContentPage() {
             </div>
             <h3>{item.title}</h3>
             <p className="content-body">{item.body}</p>
+            {item.has_image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="content-image" src={`/api/content-image/${item.id}`} alt={`Generated image for ${item.title}`} width={320} height={320} />
+            )}
+            {item.kind !== "blog" && (
+              <div className="schedule-row">
+                <ActionForm action={createImage} submit={item.has_image ? "Regenerate image" : "Generate image"} className="inline-form">
+                  <input type="hidden" name="id" value={item.id} />
+                </ActionForm>
+                {item.has_image && (
+                  <form action={removeImage}>
+                    <input type="hidden" name="id" value={item.id} />
+                    <button type="submit" className="ghost-btn">Remove image</button>
+                  </form>
+                )}
+              </div>
+            )}
             <details className="edit-box">
               <summary>Edit</summary>
               <form action={updateContent} className="lead-fields">

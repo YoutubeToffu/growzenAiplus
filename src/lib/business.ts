@@ -23,6 +23,7 @@ export type ContentItem = {
   status: ContentStatus;
   created_at: string;
   scheduled_for: string | null;
+  has_image: boolean;
 };
 
 export type VisibilityCheck = { id: string; batch_id: string; question: string; answer: string; mentioned: boolean; created_at: string };
@@ -40,7 +41,7 @@ export async function getBusiness(userId: string): Promise<Business | null> {
 export async function listContent(businessId: string): Promise<ContentItem[]> {
   const db = getDatabase();
   const rows = await db`
-    SELECT id, kind, title, body, status, created_at, scheduled_for
+    SELECT id, kind, title, body, status, created_at, scheduled_for, (image_data IS NOT NULL) AS has_image
     FROM content_items WHERE business_id = ${businessId}
     ORDER BY created_at DESC LIMIT 100
   `;
@@ -73,4 +74,15 @@ export async function listKeywords(businessId: string): Promise<Keyword[]> {
     WHERE business_id = ${businessId} ORDER BY created_at DESC, keyword
   `;
   return rows as Keyword[];
+}
+
+export type ReviewReply = { id: string; rating: number; review: string; reply: string; created_at: string };
+
+export async function listReviewReplies(businessId: string): Promise<ReviewReply[]> {
+  const db = getDatabase();
+  const rows = await db`
+    SELECT id, rating, review, reply, created_at FROM review_replies
+    WHERE business_id = ${businessId} ORDER BY created_at DESC LIMIT 30
+  `;
+  return rows as ReviewReply[];
 }

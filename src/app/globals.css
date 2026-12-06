@@ -327,3 +327,5 @@ h1 span, .heading h2 span, .control-grid h2 span, .faq-intro h2 span, .signup-co
 .related h2 { margin: 0 0 8px; font-size: 16px; }
 .related li { padding: 4px 0; }
 .related a { color: #5a4ad7; font-weight: 600; }
+
+.content-image { display: block; margin: 12px 0; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }

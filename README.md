@@ -55,3 +55,8 @@ npm run build
 
 - **Integrations** (`/dashboard/integrations`): set an https webhook URL. On publish (manual or scheduled) Growzen+ POSTs a `content.published` JSON payload with headers `x-growzen-event` and `x-growzen-signature: sha256=<HMAC-SHA256 of raw body using your signing secret>`. Deliveries are logged.
 - Published pages (`/p/[id]`) include canonical URL, Open Graph, Article JSON-LD and related-article links. `/sitemap.xml` and `/robots.txt` are generated; set `SITE_URL` to your public origin.
+
+## Social images & review replies
+
+- **Images**: on social and Google posts, "Generate image" creates a 1024px image with OpenAI (`OPENAI_IMAGE_MODEL`, default `gpt-image-2`); it is stored in Postgres, shown on the public page once published, and served by `/api/content-image/[id]` (owner-only until published).
+- **Reviews** (`/dashboard/reviews`): paste a review and rating to get a brand-voice reply draft. Copy it to Google/Yelp manually.

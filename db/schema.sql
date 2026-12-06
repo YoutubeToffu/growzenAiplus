@@ -88,3 +88,14 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 
 CREATE INDEX IF NOT EXISTS webhook_deliveries_business_idx
   ON webhook_deliveries (business_id, created_at DESC);
+
+ALTER TABLE content_items ADD COLUMN IF NOT EXISTS image_data TEXT;
+
+CREATE TABLE IF NOT EXISTS review_replies (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  rating INT NOT NULL,
+  review TEXT NOT NULL,
+  reply TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

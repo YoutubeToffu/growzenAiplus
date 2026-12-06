@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
-import { answerQuestion, buildProfile, generateContent, generateKeywords, generateQuestions } from "@/lib/ai";
+import { answerQuestion, buildProfile, generateContent, generateImage, generateKeywords, generateQuestions, generateReviewReply } from "@/lib/ai";
 import { getBusiness, type ContentKind, type ContentStatus } from "@/lib/business";
 import { getDatabase } from "@/lib/db";
 import { fetchSiteText, normalizeWebsite } from "@/lib/site";
@@ -129,6 +129,62 @@ export async function deleteContent(data: FormData) {
   `;
   revalidatePath("/dashboard/content");
   revalidatePath("/dashboard");
+}
+
+export async function createImage(_: FormState, data: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const business = await getBusiness(user.id);
+  if (!business) return { error: "Add your business first." };
+  const db = getDatabase();
+  const rows = await db`
+    SELECT id, title, body FROM content_items WHERE id = ${str(data, "id")} AND business_id = ${business.id}
+  `;
+  const item = rows[0];
+  if (!item) return { error: "Content not found." };
+  try {
+    const image = await generateImage(business, item.title as string, item.body as string);
+    await db`UPDATE content_items SET image_data = ${image} WHERE id = ${item.id as string}`;
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Image generation failed." };
+  }
+  revalidatePath("/dashboard/content");
+}
+
+export async function removeImage(data: FormData) {
+  const user = await requireUser();
+  const db = getDatabase();
+  await db`
+    UPDATE content_items SET image_data = NULL
+    WHERE id = ${str(data, "id")} AND business_id IN (SELECT id FROM businesses WHERE user_id = ${user.id})
+  `;
+  revalidatePath("/dashboard/content");
+}
+
+export async function draftReviewReply(_: FormState, data: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const business = await getBusiness(user.id);
+  if (!business) return { error: "Add your business first." };
+  const review = str(data, "review").trim().slice(0, 2000);
+  const rating = Math.min(5, Math.max(1, Number(str(data, "rating")) || 5));
+  if (review.length < 3) return { error: "Paste the customer's review." };
+  try {
+    const reply = await generateReviewReply(business, review, rating);
+    const db = getDatabase();
+    await db`INSERT INTO review_replies (business_id, rating, review, reply) VALUES (${business.id}, ${rating}, ${review}, ${reply})`;
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not draft a reply." };
+  }
+  revalidatePath("/dashboard/reviews");
+}
+
+export async function deleteReviewReply(data: FormData) {
+  const user = await requireUser();
+  const db = getDatabase();
+  await db`
+    DELETE FROM review_replies
+    WHERE id = ${str(data, "id")} AND business_id IN (SELECT id FROM businesses WHERE user_id = ${user.id})
+  `;
+  revalidatePath("/dashboard/reviews");
 }
 
 export async function setContentStatus(data: FormData) {
