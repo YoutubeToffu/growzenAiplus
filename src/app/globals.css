@@ -320,3 +320,10 @@ h1 span, .heading h2 span, .control-grid h2 span, .faq-intro h2 span, .signup-co
 .cal-entry span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-entry button { border: 0; background: none; color: #4a3fc8; cursor: pointer; }
 @media (max-width: 800px) { .calendar { grid-template-columns: repeat(2, 1fr); } }
+
+.secret { display: block; margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fafaff; font-size: 13px; overflow-wrap: anywhere; }
+.payload { padding: 14px; border-radius: 8px; background: #111530; color: #dfe2ff; font-size: 12px; overflow-x: auto; }
+.related { margin-top: 36px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: #fafaff; }
+.related h2 { margin: 0 0 8px; font-size: 16px; }
+.related li { padding: 4px 0; }
+.related a { color: #5a4ad7; font-weight: 600; }

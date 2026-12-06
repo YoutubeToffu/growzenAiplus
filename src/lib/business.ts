@@ -1,4 +1,5 @@
 import { getDatabase } from "@/lib/db";
+import { deliverPublished } from "@/lib/webhook";
 
 export type Business = {
   id: string;
@@ -51,6 +52,7 @@ export async function publishDue(businessId?: string): Promise<number> {
   const rows = businessId
     ? await db`UPDATE content_items SET status = 'published' WHERE status = 'approved' AND scheduled_for <= NOW() AND business_id = ${businessId} RETURNING id`
     : await db`UPDATE content_items SET status = 'published' WHERE status = 'approved' AND scheduled_for <= NOW() RETURNING id`;
+  await deliverPublished(rows.map((r) => r.id as string));
   return rows.length;
 }
 

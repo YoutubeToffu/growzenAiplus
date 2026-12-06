@@ -72,3 +72,19 @@ CREATE TABLE IF NOT EXISTS keyword_ideas (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (business_id, keyword)
 );
+
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS webhook_url TEXT;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS webhook_secret TEXT;
+
+CREATE TABLE IF NOT EXISTS webhook_deliveries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  event TEXT NOT NULL,
+  title TEXT NOT NULL,
+  status_code INT,
+  error TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS webhook_deliveries_business_idx
+  ON webhook_deliveries (business_id, created_at DESC);

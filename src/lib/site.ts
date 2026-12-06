@@ -22,7 +22,7 @@ export function normalizeWebsite(value: string): string | null {
   }
 }
 
-async function assertPublicHost(hostname: string) {
+export async function assertPublicHost(hostname: string) {
   if (isIP(hostname) ? isPrivateAddress(hostname) : (await lookup(hostname, { all: true })).some((r) => isPrivateAddress(r.address))) {
     throw new Error("That address isn't publicly reachable.");
   }

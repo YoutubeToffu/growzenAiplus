@@ -7,6 +7,7 @@ import { answerQuestion, buildProfile, generateContent, generateKeywords, genera
 import { getBusiness, type ContentKind, type ContentStatus } from "@/lib/business";
 import { getDatabase } from "@/lib/db";
 import { fetchSiteText, normalizeWebsite } from "@/lib/site";
+import { deliverPublished, sendTestWebhook, validateWebhookUrl } from "@/lib/webhook";
 
 export type FormState = { error?: string } | undefined;
 
@@ -140,8 +141,44 @@ export async function setContentStatus(data: FormData) {
     UPDATE content_items SET status = ${status}, scheduled_for = CASE WHEN ${status} = 'approved' THEN scheduled_for ELSE NULL END
     WHERE id = ${str(data, "id")} AND business_id IN (SELECT id FROM businesses WHERE user_id = ${user.id})
   `;
+  if (status === "published") await deliverPublished([str(data, "id")]);
   revalidatePath("/dashboard/content");
   revalidatePath("/dashboard");
+}
+
+export async function saveWebhook(_: FormState, data: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const business = await getBusiness(user.id);
+  if (!business) return { error: "Add your business first." };
+
+  const raw = str(data, "url").trim();
+  const db = getDatabase();
+  if (!raw) {
+    await db`UPDATE businesses SET webhook_url = NULL, webhook_secret = NULL WHERE id = ${business.id}`;
+  } else {
+    const url = validateWebhookUrl(raw);
+    if (!url) return { error: "Enter a valid https:// URL." };
+    const secret = `whsec_${crypto.randomUUID().replaceAll("-", "")}`;
+    await db`
+      UPDATE businesses SET webhook_url = ${url}, webhook_secret = COALESCE(webhook_secret, ${secret})
+      WHERE id = ${business.id}
+    `;
+  }
+  revalidatePath("/dashboard/integrations");
+}
+
+export async function testWebhook(): Promise<FormState> {
+  const user = await requireUser();
+  const business = await getBusiness(user.id);
+  if (!business) return { error: "Add your business first." };
+
+  const db = getDatabase();
+  const [row] = await db`SELECT webhook_url, webhook_secret FROM businesses WHERE id = ${business.id}`;
+  if (!row?.webhook_url || !row.webhook_secret) return { error: "Save a webhook URL first." };
+
+  const result = await sendTestWebhook(business.id, row.webhook_url as string, row.webhook_secret as string);
+  revalidatePath("/dashboard/integrations");
+  if (result.error) return { error: `Test failed: ${result.error}` };
 }
 
 export async function runVisibilityCheck(): Promise<FormState> {
