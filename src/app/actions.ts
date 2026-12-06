@@ -1,0 +1,121 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
+import { buildProfile, generateContent } from "@/lib/ai";
+import { getBusiness, type ContentKind, type ContentStatus } from "@/lib/business";
+import { getDatabase } from "@/lib/db";
+import { fetchSiteText, normalizeWebsite } from "@/lib/site";
+
+export type FormState = { error?: string } | undefined;
+
+const str = (data: FormData, key: string) => (typeof data.get(key) === "string" ? (data.get(key) as string) : "");
+const splitList = (value: string) => value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean).slice(0, 12);
+
+export async function signup(_: FormState, data: FormData): Promise<FormState> {
+  const email = str(data, "email").trim().toLowerCase();
+  const password = str(data, "password");
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a valid email address." };
+  if (password.length < 8 || password.length > 200) return { error: "Use a password of at least 8 characters." };
+
+  const db = getDatabase();
+  const rows = await db`
+    INSERT INTO users (email, password_hash) VALUES (${email}, ${await hashPassword(password)})
+    ON CONFLICT (email) DO NOTHING RETURNING id
+  `;
+  if (!rows[0]) return { error: "An account with that email already exists." };
+  await createSession(rows[0].id as string);
+  redirect("/dashboard/onboarding");
+}
+
+export async function login(_: FormState, data: FormData): Promise<FormState> {
+  const email = str(data, "email").trim().toLowerCase();
+  const db = getDatabase();
+  const rows = await db`SELECT id, password_hash FROM users WHERE email = ${email}`;
+  const user = rows[0];
+  if (!user || !(await verifyPassword(str(data, "password"), user.password_hash as string))) {
+    return { error: "Incorrect email or password." };
+  }
+  await createSession(user.id as string);
+  redirect("/dashboard");
+}
+
+export async function logout() {
+  await destroySession();
+  redirect("/");
+}
+
+export async function analyzeWebsite(_: FormState, data: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const website = normalizeWebsite(str(data, "website"));
+  if (!website) return { error: "Enter a valid website address, such as yourbusiness.com." };
+
+  let profile;
+  try {
+    profile = await buildProfile(website, await fetchSiteText(website));
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "We couldn't read that website." };
+  }
+
+  const db = getDatabase();
+  await db`
+    INSERT INTO businesses (user_id, website, name, summary, services, locations, audience, tone)
+    VALUES (${user.id}, ${website}, ${profile.name}, ${profile.summary}, ${profile.services}, ${profile.locations}, ${profile.audience}, ${profile.tone})
+    ON CONFLICT (user_id) DO UPDATE SET website = EXCLUDED.website, name = EXCLUDED.name, summary = EXCLUDED.summary,
+      services = EXCLUDED.services, locations = EXCLUDED.locations, audience = EXCLUDED.audience, tone = EXCLUDED.tone, updated_at = NOW()
+  `;
+  redirect("/dashboard/onboarding?review=1");
+}
+
+export async function saveProfile(_: FormState, data: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const name = str(data, "name").trim().slice(0, 120);
+  if (!name) return { error: "Business name is required." };
+
+  const db = getDatabase();
+  await db`
+    UPDATE businesses SET name = ${name}, summary = ${str(data, "summary").trim().slice(0, 600)},
+      services = ${splitList(str(data, "services"))}, locations = ${splitList(str(data, "locations"))},
+      audience = ${str(data, "audience").trim().slice(0, 300)}, tone = ${str(data, "tone").trim().slice(0, 200)}, updated_at = NOW()
+    WHERE user_id = ${user.id}
+  `;
+  redirect("/dashboard/content");
+}
+
+const KINDS: ContentKind[] = ["blog", "google_post", "social"];
+const STATUSES: ContentStatus[] = ["draft", "approved", "published", "rejected"];
+
+export async function createContent(_: FormState, data: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const business = await getBusiness(user.id);
+  if (!business) return { error: "Add your business first." };
+  const kind = str(data, "kind") as ContentKind;
+  if (!KINDS.includes(kind)) return { error: "Choose a content type." };
+
+  let draft;
+  try {
+    draft = await generateContent(business, kind, str(data, "topic").trim().slice(0, 200));
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not generate content." };
+  }
+
+  const db = getDatabase();
+  await db`INSERT INTO content_items (business_id, kind, title, body) VALUES (${business.id}, ${kind}, ${draft.title}, ${draft.body})`;
+  revalidatePath("/dashboard/content");
+  revalidatePath("/dashboard");
+}
+
+export async function setContentStatus(data: FormData) {
+  const user = await requireUser();
+  const status = str(data, "status") as ContentStatus;
+  if (!STATUSES.includes(status)) return;
+
+  const db = getDatabase();
+  await db`
+    UPDATE content_items SET status = ${status}
+    WHERE id = ${str(data, "id")} AND business_id IN (SELECT id FROM businesses WHERE user_id = ${user.id})
+  `;
+  revalidatePath("/dashboard/content");
+  revalidatePath("/dashboard");
+}

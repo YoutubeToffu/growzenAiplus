@@ -26,6 +26,15 @@ Open [http://localhost:3000](http://localhost:3000). Set `DATABASE_URL` in `.env
 
 The `POST /api/leads` route validates the website, email, and consent before storing a request. It returns a clear configuration message when the database URL is missing.
 
+## Features
+
+- Email/password accounts with hashed passwords and database-backed session cookies (`/signup`, `/login`).
+- Onboarding: enter a website, the app reads it and builds an editable business profile (`/dashboard/onboarding`).
+- AI content generator and approval queue for blog posts, Google listing updates and social posts (`/dashboard/content`). Nothing is auto-published.
+- Dashboard overview with draft/approved/published counts and a sample-data growth snapshot (`/dashboard`).
+
+Set `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`, default `gpt-4o-mini`) in `.env.local` for real AI output; without it, placeholder output is used. Apply the schema with `node --env-file=.env.local scripts/apply-schema.mjs`.
+
 ## Verify
 
 ```powershell

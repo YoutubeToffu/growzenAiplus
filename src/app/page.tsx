@@ -1,4 +1,4 @@
-import LeadForm from "@/components/lead-form";
+﻿import LeadForm from "@/components/lead-form";
 
 const steps = [
   {
@@ -67,7 +67,7 @@ export default function Home() {
             <a href="#who">Who it&apos;s for</a>
             <a href="#faq">FAQ</a>
           </nav>
-          <a href="#start" className="btn btn-small">Join early access <span aria-hidden="true">↗</span></a>
+          <div className="header-actions"><a href="/login">Log in</a><a href="/signup" className="btn btn-small">Start free <span aria-hidden="true">↗</span></a></div>
         </div>
       </header>
 
@@ -77,7 +77,7 @@ export default function Home() {
           <h1>Help customers find you on <span>Google &amp; AI.</span></h1>
           <p className="hero-lead">Growzen+ is being built to help local businesses create the website content and updates customers look for—without adding more marketing to your to-do list.</p>
           <div className="hero-actions">
-            <a href="#start" className="btn">Join early access <span aria-hidden="true">→</span></a>
+            <a href="/signup" className="btn">Start free <span aria-hidden="true">→</span></a>
             <a href="#how" className="text-link">See how it works <span aria-hidden="true">↓</span></a>
           </div>
           <p className="hero-note"><Check /> Free to join <span>·</span> No payment or commitment</p>
@@ -172,6 +172,42 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="section" id="results">
+        <div className="wrap">
+          <div className="heading">
+            <p className="eyebrow">TRACK YOUR GROWTH</p>
+            <h2>See progress in <span>plain English.</span></h2>
+            <p>Your dashboard shows what was drafted, approved and published, alongside visibility trends.</p>
+          </div>
+          <div className="results-grid">
+            <div><strong>+248%</strong><span>Search visibility</span></div>
+            <div><strong>+141%</strong><span>Website visitors</span></div>
+            <div><strong>+92%</strong><span>New customers</span></div>
+          </div>
+          <p className="section-footnote">Sample values for illustration only, not results we or any customer have achieved.</p>
+        </div>
+      </section>
+
+      <section className="section features-section" id="pricing">
+        <div className="wrap">
+          <div className="heading">
+            <p className="eyebrow">PRICING</p>
+            <h2>One simple <span>plan.</span></h2>
+            <p>Proposed pricing, subject to change before launch.</p>
+          </div>
+          <div className="pricing-card">
+            <h3>Growth</h3>
+            <div className="price">$79<small> / month</small></div>
+            <ul>
+              <li><Check /> AI business profile from your website</li>
+              <li><Check /> Blog, Google listing and social drafts</li>
+              <li><Check /> Approval queue and growth dashboard</li>
+            </ul>
+            <a href="/signup" className="btn">Start free <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </section>
+
       <section className="section control-section">
         <div className="wrap control-grid">
           <div>
@@ -228,3 +264,4 @@ export default function Home() {
     </main>
   );
 }
+
