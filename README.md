@@ -1,0 +1,40 @@
+# Growzen+
+
+Growzen+ is an early product foundation for a small-business growth workspace: search insights, AI discovery, approval-first content workflows, and clear reporting. The marketing page labels dashboard values and proposed pricing as illustrative; no search, CMS, social, or AI visibility integrations are connected yet.
+
+## Stack
+
+- Next.js 16 App Router and React
+- TypeScript and Tailwind CSS
+- Neon serverless Postgres for early-access requests
+
+## Run locally
+
+```powershell
+npm install
+Copy-Item .env.example .env.local
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Set `DATABASE_URL` in `.env.local` to a Neon Postgres connection string before using the early-access request form.
+
+## Neon setup
+
+1. Create a Neon project and copy its pooled connection string into `.env.local` as `DATABASE_URL`.
+2. Run [`db/schema.sql`](./db/schema.sql) in the Neon SQL Editor to create the `growth_leads` table.
+3. Restart the Next.js dev server and submit the form to verify lead capture.
+
+The `POST /api/leads` route validates the website, email, and consent before storing a request. It returns a clear configuration message when the database URL is missing.
+
+## Verify
+
+```powershell
+npm run lint
+npm run build
+```
+
+## Product notes
+
+- Proposed Growth pricing is $79 USD/month and is not a live offer.
+- Dashboard visualizations use sample values only.
+- Privacy, retention, authentication, team access, email follow-up, and external connectors need product decisions and implementation before launch.
