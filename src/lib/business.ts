@@ -21,7 +21,11 @@ export type ContentItem = {
   body: string;
   status: ContentStatus;
   created_at: string;
+  scheduled_for: string | null;
 };
+
+export type VisibilityCheck = { id: string; batch_id: string; question: string; answer: string; mentioned: boolean; created_at: string };
+export type Keyword = { id: string; keyword: string; intent: string; rationale: string };
 
 export async function getBusiness(userId: string): Promise<Business | null> {
   const db = getDatabase();
@@ -35,9 +39,36 @@ export async function getBusiness(userId: string): Promise<Business | null> {
 export async function listContent(businessId: string): Promise<ContentItem[]> {
   const db = getDatabase();
   const rows = await db`
-    SELECT id, kind, title, body, status, created_at
+    SELECT id, kind, title, body, status, created_at, scheduled_for
     FROM content_items WHERE business_id = ${businessId}
     ORDER BY created_at DESC LIMIT 100
   `;
   return rows as ContentItem[];
+}
+
+export async function publishDue(businessId?: string): Promise<number> {
+  const db = getDatabase();
+  const rows = businessId
+    ? await db`UPDATE content_items SET status = 'published' WHERE status = 'approved' AND scheduled_for <= NOW() AND business_id = ${businessId} RETURNING id`
+    : await db`UPDATE content_items SET status = 'published' WHERE status = 'approved' AND scheduled_for <= NOW() RETURNING id`;
+  return rows.length;
+}
+
+export async function listVisibility(businessId: string): Promise<VisibilityCheck[]> {
+  const db = getDatabase();
+  const rows = await db`
+    SELECT id, batch_id, question, answer, mentioned, created_at
+    FROM visibility_checks WHERE business_id = ${businessId}
+    ORDER BY created_at DESC LIMIT 100
+  `;
+  return rows as VisibilityCheck[];
+}
+
+export async function listKeywords(businessId: string): Promise<Keyword[]> {
+  const db = getDatabase();
+  const rows = await db`
+    SELECT id, keyword, intent, rationale FROM keyword_ideas
+    WHERE business_id = ${businessId} ORDER BY created_at DESC, keyword
+  `;
+  return rows as Keyword[];
 }

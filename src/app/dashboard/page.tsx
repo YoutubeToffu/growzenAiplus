@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { getBusiness, listContent } from "@/lib/business";
+import { getBusiness, listContent, publishDue } from "@/lib/business";
 
 export const metadata = { title: "Dashboard | Growzen+" };
 
@@ -18,6 +18,7 @@ export default async function DashboardPage() {
   const user = await requireUser();
   const business = await getBusiness(user.id);
   if (!business) redirect("/dashboard/onboarding");
+  await publishDue(business.id);
   const items = await listContent(business.id);
   const count = (status: string) => items.filter((i) => i.status === status).length;
 

@@ -297,3 +297,26 @@ h1 span, .heading h2 span, .control-grid h2 span, .faq-intro h2 span, .signup-co
 .article .eyebrow { margin: 0; }
 .article footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); color: #9092a2; font-size: 13px; }
 .article footer a { color: #5a4ad7; font-weight: 700; }
+
+.check { padding: 10px 0; border-top: 1px solid #f0f0f7; }
+.check summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.check .content-body { margin-top: 10px; }
+.audit, .keywords, .plain { display: grid; gap: 4px; margin-top: 10px; }
+.audit li { display: grid; grid-template-columns: 60px 1fr; gap: 2px 12px; align-items: center; padding: 8px 0; border-top: 1px solid #f0f0f7; font-size: 14px; }
+.audit small { grid-column: 2; color: var(--muted); }
+.keywords li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid #f0f0f7; }
+.keywords small { display: block; color: var(--muted); font-size: 13px; }
+.plain li { padding: 6px 0; border-top: 1px solid #f0f0f7; font-size: 14px; }
+.ghost-btn { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #4a3fc8; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.ghost-btn:hover { background: #f3f1ff; }
+.schedule-row { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.schedule-row form { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.schedule-row input[type="date"] { height: 36px; padding: 0 10px; border: 1px solid #dcdeeb; border-radius: 8px; }
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 20px; }
+.cal-day { min-height: 84px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.cal-day.has { border-color: #cfc8f7; background: #faf9ff; }
+.cal-date { display: block; margin-bottom: 4px; color: #8b8da0; font-size: 11px; font-weight: 700; }
+.cal-entry { display: flex; justify-content: space-between; gap: 4px; padding: 3px 6px; border-radius: 6px; background: #ece9ff; color: #4a3fc8; font-size: 11px; font-weight: 600; }
+.cal-entry span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-entry button { border: 0; background: none; color: #4a3fc8; cursor: pointer; }
+@media (max-width: 800px) { .calendar { grid-template-columns: repeat(2, 1fr); } }

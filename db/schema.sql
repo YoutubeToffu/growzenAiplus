@@ -47,3 +47,28 @@ CREATE TABLE IF NOT EXISTS content_items (
 
 CREATE INDEX IF NOT EXISTS content_items_business_idx
   ON content_items (business_id, created_at DESC);
+
+ALTER TABLE content_items ADD COLUMN IF NOT EXISTS scheduled_for TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS visibility_checks (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  batch_id UUID NOT NULL,
+  question TEXT NOT NULL,
+  answer TEXT NOT NULL,
+  mentioned BOOLEAN NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS visibility_checks_business_idx
+  ON visibility_checks (business_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS keyword_ideas (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  keyword TEXT NOT NULL,
+  intent TEXT NOT NULL,
+  rationale TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (business_id, keyword)
+);

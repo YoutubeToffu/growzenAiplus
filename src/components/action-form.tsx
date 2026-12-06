@@ -12,7 +12,7 @@ export default function ActionForm({
   action: (state: FormState, data: FormData) => Promise<FormState>;
   submit: string;
   className?: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
 

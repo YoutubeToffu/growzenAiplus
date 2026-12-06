@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
-import { buildProfile, generateContent } from "@/lib/ai";
+import { answerQuestion, buildProfile, generateContent, generateKeywords, generateQuestions } from "@/lib/ai";
 import { getBusiness, type ContentKind, type ContentStatus } from "@/lib/business";
 import { getDatabase } from "@/lib/db";
 import { fetchSiteText, normalizeWebsite } from "@/lib/site";
@@ -137,9 +137,104 @@ export async function setContentStatus(data: FormData) {
 
   const db = getDatabase();
   await db`
-    UPDATE content_items SET status = ${status}
+    UPDATE content_items SET status = ${status}, scheduled_for = CASE WHEN ${status} = 'approved' THEN scheduled_for ELSE NULL END
     WHERE id = ${str(data, "id")} AND business_id IN (SELECT id FROM businesses WHERE user_id = ${user.id})
   `;
   revalidatePath("/dashboard/content");
   revalidatePath("/dashboard");
+}
+
+export async function runVisibilityCheck(): Promise<FormState> {
+  const user = await requireUser();
+  const business = await getBusiness(user.id);
+  if (!business) return { error: "Add your business first." };
+
+  let results: { question: string; answer: string; mentioned: boolean }[];
+  try {
+    const questions = await generateQuestions(business);
+    const host = new URL(business.website).hostname.replace(/^www\./, "").toLowerCase();
+    const name = business.name.toLowerCase();
+    results = await Promise.all(
+      questions.map(async (question) => {
+        const answer = await answerQuestion(question);
+        const lower = answer.toLowerCase();
+        return { question, answer, mentioned: lower.includes(name) || lower.includes(host) };
+      }),
+    );
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not run the check." };
+  }
+  if (results.length === 0) return { error: "Could not build questions for this business. Add services to your profile and retry." };
+
+  const db = getDatabase();
+  const batchId = crypto.randomUUID();
+  await Promise.all(
+    results.map((r) => db`
+      INSERT INTO visibility_checks (business_id, batch_id, question, answer, mentioned)
+      VALUES (${business.id}, ${batchId}, ${r.question}, ${r.answer}, ${r.mentioned})
+    `),
+  );
+  revalidatePath("/dashboard/visibility");
+}
+
+export async function generateKeywordIdeas(): Promise<FormState> {
+  const user = await requireUser();
+  const business = await getBusiness(user.id);
+  if (!business) return { error: "Add your business first." };
+
+  let ideas;
+  try {
+    ideas = await generateKeywords(business);
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not generate keywords." };
+  }
+
+  const db = getDatabase();
+  await Promise.all(
+    ideas.map((k) => db`
+      INSERT INTO keyword_ideas (business_id, keyword, intent, rationale)
+      VALUES (${business.id}, ${k.keyword}, ${k.intent}, ${k.rationale})
+      ON CONFLICT (business_id, keyword) DO NOTHING
+    `),
+  );
+  revalidatePath("/dashboard/seo");
+}
+
+export async function writeForKeyword(data: FormData) {
+  const user = await requireUser();
+  const business = await getBusiness(user.id);
+  if (!business) redirect("/dashboard/onboarding");
+  const keyword = str(data, "keyword").trim().slice(0, 120);
+  if (!keyword) return;
+
+  const draft = await generateContent(business, "blog", keyword);
+  const db = getDatabase();
+  await db`INSERT INTO content_items (business_id, kind, title, body) VALUES (${business.id}, 'blog', ${draft.title}, ${draft.body})`;
+  redirect("/dashboard/content");
+}
+
+export async function scheduleContent(data: FormData) {
+  const user = await requireUser();
+  const date = str(data, "date");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return;
+
+  const db = getDatabase();
+  await db`
+    UPDATE content_items SET scheduled_for = ${`${date}T09:00:00Z`}
+    WHERE id = ${str(data, "id")} AND status = 'approved'
+      AND business_id IN (SELECT id FROM businesses WHERE user_id = ${user.id})
+  `;
+  revalidatePath("/dashboard/content");
+  revalidatePath("/dashboard/calendar");
+}
+
+export async function unscheduleContent(data: FormData) {
+  const user = await requireUser();
+  const db = getDatabase();
+  await db`
+    UPDATE content_items SET scheduled_for = NULL
+    WHERE id = ${str(data, "id")} AND business_id IN (SELECT id FROM businesses WHERE user_id = ${user.id})
+  `;
+  revalidatePath("/dashboard/content");
+  revalidatePath("/dashboard/calendar");
 }

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ActionForm from "@/components/action-form";
-import { createContent, deleteContent, setContentStatus, updateContent } from "@/app/actions";
+import { createContent, deleteContent, scheduleContent, setContentStatus, unscheduleContent, updateContent } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
-import { getBusiness, listContent, type ContentKind } from "@/lib/business";
+import { getBusiness, listContent, publishDue, type ContentKind } from "@/lib/business";
 
 export const metadata = { title: "Content | Growzen+" };
 
@@ -15,6 +15,7 @@ export default async function ContentPage() {
   const user = await requireUser();
   const business = await getBusiness(user.id);
   if (!business) redirect("/dashboard/onboarding");
+  await publishDue(business.id);
   const items = await listContent(business.id);
 
   return (
@@ -52,6 +53,23 @@ export default async function ContentPage() {
                 <button type="submit">Save changes</button>
               </form>
             </details>
+            {item.status === "approved" && (
+              <div className="schedule-row">
+                {item.scheduled_for ? (
+                  <form action={unscheduleContent}>
+                    <input type="hidden" name="id" value={item.id} />
+                    <span>Publishes {new Date(item.scheduled_for).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })} </span>
+                    <button type="submit" className="ghost-btn">Unschedule</button>
+                  </form>
+                ) : (
+                  <form action={scheduleContent}>
+                    <input type="hidden" name="id" value={item.id} />
+                    <input type="date" name="date" required aria-label="Publish date" />
+                    <button type="submit" className="ghost-btn">Schedule</button>
+                  </form>
+                )}
+              </div>
+            )}
             <form action={setContentStatus} className="item-actions">
               <input type="hidden" name="id" value={item.id} />
               {item.status === "draft" && <><button name="status" value="approved">Approve</button><button name="status" value="rejected" className="ghost">Reject</button></>}

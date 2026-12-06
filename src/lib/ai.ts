@@ -63,3 +63,38 @@ export async function generateContent(business: Business, kind: ContentKind, top
   );
   return { title: text(raw.title, 200) || "Untitled draft", body: text(raw.body, 8000) };
 }
+
+export type KeywordIdea = { keyword: string; intent: string; rationale: string };
+
+export async function generateKeywords(business: Business): Promise<KeywordIdea[]> {
+  if (!aiConfigured()) throw new Error("Set OPENAI_API_KEY to generate keyword ideas.");
+  const raw = await completeJson<{ keywords?: unknown }>(
+    'You are a local SEO strategist. Suggest 10 search phrases real customers would type to find this business, mixing service + location terms and question-style queries. Return JSON: {"keywords": [{"keyword": string, "intent": "informational"|"local"|"transactional", "rationale": string (one short sentence)}]}.',
+    `Business: ${business.name}\nSummary: ${business.summary}\nServices: ${business.services.join(", ")}\nLocations: ${business.locations.join(", ")}\nAudience: ${business.audience}`,
+  );
+  if (!Array.isArray(raw.keywords)) return [];
+  return raw.keywords
+    .map((k: Record<string, unknown>) => ({ keyword: text(k?.keyword, 120).toLowerCase(), intent: text(k?.intent, 30) || "informational", rationale: text(k?.rationale, 240) }))
+    .filter((k) => k.keyword)
+    .slice(0, 12);
+}
+
+export async function generateQuestions(business: Business): Promise<string[]> {
+  const raw = await completeJson<{ questions?: unknown }>(
+    'Write 5 questions a potential customer might ask an AI assistant such as ChatGPT when looking for a business like this one. Do not mention the business name. Return JSON: {"questions": string[]}.',
+    `Business type and services: ${business.summary} ${business.services.join(", ")}\nLocations: ${business.locations.join(", ")}`,
+  );
+  return list(raw.questions).slice(0, 5);
+}
+
+export async function answerQuestion(question: string): Promise<string> {
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    signal: AbortSignal.timeout(60_000),
+    headers: { "content-type": "application/json", authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+    body: JSON.stringify({ model: MODEL, messages: [{ role: "user", content: question }] }),
+  });
+  if (!response.ok) throw new Error(`OpenAI request failed (${response.status}).`);
+  const data = await response.json();
+  return String(data.choices[0].message.content ?? "").slice(0, 4000);
+}

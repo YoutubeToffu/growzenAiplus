@@ -32,6 +32,9 @@ The `POST /api/leads` route validates the website, email, and consent before sto
 - Onboarding: enter a website, the app reads it and builds an editable business profile (`/dashboard/onboarding`).
 - AI content generator and approval queue for blog posts, Google listing updates and social posts (`/dashboard/content`). Nothing is auto-published.
 - Dashboard overview with draft/approved/published counts and a sample-data growth snapshot (`/dashboard`).
+- AI visibility checks: asks an AI model customer-style questions and records whether it names the business (`/dashboard/visibility`). Answers come from the model's own knowledge, not live web search.
+- SEO: homepage audit (title, description, headings, alt text, schema markup, etc.) and an AI keyword plan with one-click article drafting (`/dashboard/seo`).
+- Content calendar: schedule approved items for a date (UTC) and they publish automatically (`/dashboard/calendar`). Due items publish when the dashboard loads; for hands-off publishing, call `GET /api/cron/publish` on a schedule with `Authorization: Bearer $CRON_SECRET`.
 
 Set `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`, default `gpt-4o-mini`) in `.env.local` for real AI output; without it, placeholder output is used. Apply the schema with `node --env-file=.env.local scripts/apply-schema.mjs`.
 
