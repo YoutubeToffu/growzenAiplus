@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import ActionForm from "@/components/action-form";
-import { createContent, setContentStatus } from "@/app/actions";
+import { createContent, deleteContent, setContentStatus, updateContent } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
 import { getBusiness, listContent, type ContentKind } from "@/lib/business";
 
@@ -19,7 +20,7 @@ export default async function ContentPage() {
   return (
     <>
       <h1 className="dash-title">Content</h1>
-      <p className="dash-sub">Nothing goes live without your approval. Publishing integrations aren&apos;t connected yet, so &ldquo;published&rdquo; is tracked manually.</p>
+      <p className="dash-sub">Nothing goes live without your approval. Publishing creates a public page on Growzen+ that you can share. Posting to Google and social accounts isn&apos;t connected yet.</p>
 
       <section className="panel">
         <div className="panel-head"><h2>Generate a draft</h2></div>
@@ -42,11 +43,22 @@ export default async function ContentPage() {
             </div>
             <h3>{item.title}</h3>
             <p className="content-body">{item.body}</p>
+            <details className="edit-box">
+              <summary>Edit</summary>
+              <form action={updateContent} className="lead-fields">
+                <input type="hidden" name="id" value={item.id} />
+                <label>Title<input type="text" name="title" defaultValue={item.title} required /></label>
+                <label>Body<textarea name="body" rows={8} defaultValue={item.body} /></label>
+                <button type="submit">Save changes</button>
+              </form>
+            </details>
             <form action={setContentStatus} className="item-actions">
               <input type="hidden" name="id" value={item.id} />
               {item.status === "draft" && <><button name="status" value="approved">Approve</button><button name="status" value="rejected" className="ghost">Reject</button></>}
-              {item.status === "approved" && <><button name="status" value="published">Mark published</button><button name="status" value="draft" className="ghost">Back to draft</button></>}
+              {item.status === "approved" && <><button name="status" value="published">Publish</button><button name="status" value="draft" className="ghost">Back to draft</button></>}
               {(item.status === "published" || item.status === "rejected") && <button name="status" value="draft" className="ghost">Reopen as draft</button>}
+              {item.status === "published" && <Link href={`/p/${item.id}`} className="text-link" target="_blank">View live page ↗</Link>}
+              <button formAction={deleteContent} className="ghost danger">Delete</button>
             </form>
           </article>
         ))}

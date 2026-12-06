@@ -106,6 +106,30 @@ export async function createContent(_: FormState, data: FormData): Promise<FormS
   revalidatePath("/dashboard");
 }
 
+export async function updateContent(data: FormData) {
+  const user = await requireUser();
+  const title = str(data, "title").trim().slice(0, 200);
+  if (!title) return;
+
+  const db = getDatabase();
+  await db`
+    UPDATE content_items SET title = ${title}, body = ${str(data, "body").trim().slice(0, 8000)}
+    WHERE id = ${str(data, "id")} AND business_id IN (SELECT id FROM businesses WHERE user_id = ${user.id})
+  `;
+  revalidatePath("/dashboard/content");
+}
+
+export async function deleteContent(data: FormData) {
+  const user = await requireUser();
+  const db = getDatabase();
+  await db`
+    DELETE FROM content_items
+    WHERE id = ${str(data, "id")} AND business_id IN (SELECT id FROM businesses WHERE user_id = ${user.id})
+  `;
+  revalidatePath("/dashboard/content");
+  revalidatePath("/dashboard");
+}
+
 export async function setContentStatus(data: FormData) {
   const user = await requireUser();
   const status = str(data, "status") as ContentStatus;

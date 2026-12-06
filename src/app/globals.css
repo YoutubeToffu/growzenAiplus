@@ -283,3 +283,17 @@ h1 span, .heading h2 span, .control-grid h2 span, .faq-intro h2 span, .signup-co
   .inline-form { grid-template-columns: 1fr; }
   .inline-form input:only-of-type { grid-column: auto; }
 }
+
+.edit-box { margin-top: 10px; }
+.edit-box summary { cursor: pointer; color: #5a4ad7; font-size: 13px; font-weight: 700; }
+.edit-box form { margin-top: 12px; }
+.edit-box button { min-height: 40px; border: 0; border-radius: 8px; background: #5149dd; color: #fff; font-weight: 700; cursor: pointer; }
+.item-actions { align-items: center; flex-wrap: wrap; }
+.item-actions .danger { margin-left: auto; color: #9c2f26; }
+.article { max-width: 720px; margin: 0 auto; padding: 64px 24px; }
+.article h1 { margin: 10px 0 28px; font-size: clamp(32px, 5vw, 46px); line-height: 1.1; text-align: left; letter-spacing: -.04em; }
+.article h2 { margin: 30px 0 10px; font-size: 24px; letter-spacing: -.03em; }
+.article p { margin-bottom: 16px; color: #33364a; font-size: 17px; line-height: 1.7; }
+.article .eyebrow { margin: 0; }
+.article footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); color: #9092a2; font-size: 13px; }
+.article footer a { color: #5a4ad7; font-weight: 700; }
