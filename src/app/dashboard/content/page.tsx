@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ActionForm from "@/components/action-form";
-import { createContent, createImage, deleteContent, removeImage, scheduleContent, setContentStatus, unscheduleContent, updateContent } from "@/app/actions";
+import { createContent, createImage, deleteContent, postSocial, removeImage, scheduleContent, setContentStatus, unscheduleContent, updateContent } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
 import { getBusiness, listContent, publishDue, type ContentKind } from "@/lib/business";
+import { connectedPlatforms, listSocialPosts, platformLabel, profileKeyFor } from "@/lib/social";
 
 export const metadata = { title: "Content | Growzen+" };
 
@@ -17,11 +18,13 @@ export default async function ContentPage() {
   if (!business) redirect("/dashboard/onboarding");
   await publishDue(business.id);
   const items = await listContent(business.id);
+  const connected = await connectedPlatforms(business.id, await profileKeyFor(business.id));
+  const posts = await listSocialPosts(items.map((i) => i.id));
 
   return (
     <>
       <h1 className="dash-title">Content</h1>
-      <p className="dash-sub">Nothing goes live without your approval. Publishing creates a public page on Growzen+ that you can share. Posting to Google and social accounts isn&apos;t connected yet.</p>
+      <p className="dash-sub">Nothing goes live without your approval. Publishing creates a public page on Growzen+ that you can share. Approved social and Google posts can be sent to your connected accounts (see Integrations).</p>
 
       <section className="panel">
         <div className="panel-head"><h2>Generate a draft</h2></div>
@@ -85,6 +88,22 @@ export default async function ContentPage() {
                     <button type="submit" className="ghost-btn">Schedule</button>
                   </form>
                 )}
+              </div>
+            )}
+            {item.kind !== "blog" && (item.status === "approved" || item.status === "published") && (
+              <div className="schedule-row">
+                {connected.length === 0 ? (
+                  <small>Connect a social account on the <Link href="/dashboard/integrations" className="text-link">Integrations</Link> page to post this.</small>
+                ) : (
+                  <form action={postSocial} className="inline-form">
+                    <input type="hidden" name="id" value={item.id} />
+                    {connected.map((p) => <label key={p}><input type="checkbox" name="platform" value={p} defaultChecked /> {platformLabel[p]}</label>)}
+                    <button type="submit" className="ghost-btn">Post now</button>
+                  </form>
+                )}
+                {(posts[item.id] ?? []).slice(0, 5).map((p) => (
+                  <small key={p.id}>{platformLabel[p.platform]}: {p.status === "posted" ? "posted" : `failed (${p.error})`}</small>
+                ))}
               </div>
             )}
             <form action={setContentStatus} className="item-actions">

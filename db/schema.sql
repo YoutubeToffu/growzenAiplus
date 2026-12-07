@@ -99,3 +99,24 @@ CREATE TABLE IF NOT EXISTS review_replies (
   reply TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS ayrshare_profile_key TEXT;
+
+CREATE TABLE IF NOT EXISTS social_connections (
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  platform TEXT NOT NULL,
+  account_name TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (business_id, platform)
+);
+
+CREATE TABLE IF NOT EXISTS social_posts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  content_id UUID NOT NULL REFERENCES content_items(id) ON DELETE CASCADE,
+  platform TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  status TEXT NOT NULL,
+  external_url TEXT,
+  error TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

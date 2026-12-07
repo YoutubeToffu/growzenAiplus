@@ -7,6 +7,8 @@ import { answerQuestion, buildProfile, generateContent, generateImage, generateK
 import { getBusiness, type ContentKind, type ContentStatus } from "@/lib/business";
 import { getDatabase } from "@/lib/db";
 import { fetchSiteText, normalizeWebsite } from "@/lib/site";
+import * as ayrshare from "@/lib/social/ayrshare";
+import { PLATFORMS, connectedPlatforms, profileKeyFor, publishToPlatforms, socialMode, type Platform, type PostInput } from "@/lib/social";
 import { deliverPublished, sendTestWebhook, validateWebhookUrl } from "@/lib/webhook";
 
 export type FormState = { error?: string } | undefined;
@@ -330,4 +332,74 @@ export async function unscheduleContent(data: FormData) {
   `;
   revalidatePath("/dashboard/content");
   revalidatePath("/dashboard/calendar");
+}
+
+const asPlatform = (value: string): Platform | null => (PLATFORMS as readonly string[]).includes(value) ? (value as Platform) : null;
+
+export async function connectDemoAccount(data: FormData) {
+  const user = await requireUser();
+  const business = await getBusiness(user.id);
+  const platform = asPlatform(str(data, "platform"));
+  if (!business || !platform || socialMode() === "ayrshare") return;
+  const db = getDatabase();
+  await db`
+    INSERT INTO social_connections (business_id, platform, account_name)
+    VALUES (${business.id}, ${platform}, ${`${business.name} (demo)`}) ON CONFLICT DO NOTHING
+  `;
+  revalidatePath("/dashboard/integrations");
+}
+
+export async function disconnectSocial(data: FormData) {
+  const user = await requireUser();
+  const business = await getBusiness(user.id);
+  const platform = asPlatform(str(data, "platform"));
+  if (!business || !platform) return;
+  const db = getDatabase();
+  await db`DELETE FROM social_connections WHERE business_id = ${business.id} AND platform = ${platform}`;
+  revalidatePath("/dashboard/integrations");
+}
+
+export async function connectAyrshare(): Promise<FormState> {
+  const user = await requireUser();
+  const business = await getBusiness(user.id);
+  if (!business) return { error: "Add your business first." };
+  if (socialMode() !== "ayrshare") return { error: "Ayrshare mode is not enabled." };
+  if (!ayrshare.multiProfile()) return { error: "Single-profile plan: connect accounts in your Ayrshare dashboard (set AYRSHARE_PRIVATE_KEY for per-customer connect links)." };
+
+  let url: string;
+  try {
+    let profileKey = await profileKeyFor(business.id);
+    if (!profileKey) {
+      profileKey = await ayrshare.createProfile(business.name);
+      const db = getDatabase();
+      await db`UPDATE businesses SET ayrshare_profile_key = ${profileKey} WHERE id = ${business.id}`;
+    }
+    url = await ayrshare.connectUrl(profileKey, process.env.AYRSHARE_DOMAIN || "");
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not start the connection." };
+  }
+  redirect(url);
+}
+
+export async function postSocial(data: FormData) {
+  const user = await requireUser();
+  const business = await getBusiness(user.id);
+  if (!business) return;
+  const platforms = data.getAll("platform").map(String).map(asPlatform).filter((p): p is Platform => p !== null);
+  if (platforms.length === 0) return;
+
+  const db = getDatabase();
+  const rows = await db`
+    SELECT id, kind, title, body, status, (image_data IS NOT NULL) AS has_image
+    FROM content_items WHERE id = ${str(data, "id")} AND business_id = ${business.id} AND status IN ('approved', 'published') AND kind <> 'blog'
+  `;
+  const item = rows[0];
+  if (!item) return;
+  const connected = await connectedPlatforms(business.id, await profileKeyFor(business.id));
+  await publishToPlatforms(
+    { id: business.id, ayrshare_profile_key: await profileKeyFor(business.id) },
+    item as unknown as PostInput,
+    platforms.filter((p) => connected.includes(p)),
+  );
+  revalidatePath("/dashboard/content");
 }

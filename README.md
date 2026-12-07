@@ -60,3 +60,12 @@ npm run build
 
 - **Images**: on social and Google posts, "Generate image" creates a 1024px image with OpenAI (`OPENAI_IMAGE_MODEL`, default `gpt-image-2`); it is stored in Postgres, shown on the public page once published, and served by `/api/content-image/[id]` (owner-only until published).
 - **Reviews** (`/dashboard/reviews`): paste a review and rating to get a brand-voice reply draft. Copy it to Google/Yelp manually.
+
+## Social posting (configurable)
+
+Set `SOCIAL_PROVIDER` to choose the backend:
+- `ayrshare`: posts through Ayrshare (`AYRSHARE_API_KEY`; add `AYRSHARE_PRIVATE_KEY` + `AYRSHARE_DOMAIN` on a Business plan for per-customer connect links).
+- `direct`: your own Meta/LinkedIn/X/Google apps. Credentials are detected but per-platform OAuth and posting are not implemented yet.
+- `demo` (default without a key): simulated connect and post, nothing leaves the app.
+
+Connect accounts on `/dashboard/integrations`, then use "Post now" on approved social and Google posts.
